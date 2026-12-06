@@ -940,6 +940,8 @@ public final class KanaKanjiConverter {
             if rawPrefixText != prefixCandidate.text, candidate.text.hasPrefix(rawPrefixText) {
                 candidate.text = prefixCandidate.text + String(candidate.text.dropFirst(rawPrefixText.count))
                 candidate.isLearningTarget = false
+                // 置き換えた部分と文節の区切りの対応がわからなくなるため、文節は持たせない
+                candidate.clauses = []
             }
         }
         candidate.parseTemplate()

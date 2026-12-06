@@ -56,6 +56,23 @@ final class ConverterTests: XCTestCase {
         }
     }
 
+    func testClausesOfFullConversion() async throws {
+        let converter = KanaKanjiConverter.withDefaultDictionary()
+        var c = ComposingText()
+        let input = "あずーきーはしんじだいのきーぼーどあぷりです"
+        c.insertAtCursorPosition(input, inputStyle: .direct)
+        let results = converter.requestCandidates(c, options: requestOptions())
+        let first = try XCTUnwrap(results.mainResults.first)
+        // 文節が2つ以上に分かれ、文節をつなぐと文の候補になる
+        XCTAssertGreaterThan(first.clauses.count, 1)
+        XCTAssertEqual(first.clauses.map(\.text).joined(), first.text)
+        // 文節の読みと辞書のデータをつなぐと、文の候補と一致する
+        XCTAssertEqual(first.clauses.reduce(0) { $0 + $1.rubyCount }, input.count)
+        XCTAssertEqual(first.clauses.flatMap(\.data), first.data)
+        // 文節は、さらに文節を持たない
+        XCTAssertTrue(first.clauses.allSatisfy(\.clauses.isEmpty))
+    }
+
     func testRoman2KanaFullConversion() async throws {
         for needTypoCorrection in [true, false] {
             do {
