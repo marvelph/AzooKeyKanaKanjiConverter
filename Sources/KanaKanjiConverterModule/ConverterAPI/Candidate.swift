@@ -148,6 +148,9 @@ public struct Candidate: Sendable, Equatable {
     public var value: PValue
 
     public var composingCount: ComposingCount
+    /// 文の候補を文節に分けたもの。入力の順に並び、`text`をつなぐと文の候補の`text`になる。
+    /// - note: 文節の区切りがわからない候補（単語の候補など）では空になる。
+    public var clauses: [Candidate] = []
     /// 最後のmid(予測変換に利用)
     public var lastMid: Int
     /// DicdataElement列
@@ -213,7 +216,11 @@ public struct Candidate: Sendable, Equatable {
     @inlinable public mutating func parseTemplate() {
         // ここでCandidate.textとdata.map(\.word).join("")の整合性が壊れることに注意
         // ただし、dataの方を加工するのは望ましい挙動ではない。
-        let newText = Self.parseTemplate(text)
+        // 文節があるときは文節ごとに展開し、文節をつないだものを全体のテキストにする（ランダムなテンプレートでも食い違わないようにするため）
+        for index in self.clauses.indices {
+            self.clauses[index].parseTemplate()
+        }
+        let newText = self.clauses.isEmpty ? Self.parseTemplate(text) : self.clauses.map(\.text).joined()
         if self.text != newText {
             self.text = consume newText
             // テンプレートを適用する場合、学習の対象にはしない。

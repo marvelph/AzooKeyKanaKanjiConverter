@@ -40,12 +40,37 @@ struct Kana2Kanji {
                 $0 = .composite($0, range.count)
             }
         }
-        return Candidate(
+        var candidate = Candidate(
             text: text,
             value: value,
             composingCount: composingCount,
             lastMid: lastMid,
             data: data.data
         )
+        candidate.clauses = self.clauseCandidates(data)
+        return candidate
+    }
+
+    /// CandidateDataを文節ごとのCandidateに分ける関数
+    /// - parameters:
+    ///   - data: CandidateData
+    /// - returns:
+    ///    文節ごとのCandidateを、入力の順に並べたもの。
+    private func clauseCandidates(_ data: CandidateData) -> [Candidate] {
+        var start = data.data.startIndex
+        return data.clauses.map { unit in
+            let clause = unit.clause
+            let end = min(data.data.endIndex, max(start, clause.dataEndIndex + 1))
+            defer {
+                start = end
+            }
+            return Candidate(
+                text: clause.text,
+                value: unit.value,
+                composingCount: clause.ranges.reduce(into: .inputCount(0)) { $0 = .composite($0, $1.count) },
+                lastMid: clause.mid,
+                data: Array(data.data[start ..< end])
+            )
+        }
     }
 }
